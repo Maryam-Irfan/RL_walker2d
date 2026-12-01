@@ -1,1 +1,7 @@
-
+torch
+gymnasium[mujoco]>=1.0
+numpy
+pandas
+matplotlib
+moviepy
+nbstripout
