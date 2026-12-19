@@ -1,0 +1,18 @@
+# Training outputs (large, regenerated)
+results/
+*.pt
+*.pth
+videos/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Notebooks
+.ipynb_checkpoints/
+
+# OS / editor
+.DS_Store
+.vscode/
