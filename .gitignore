@@ -16,3 +16,10 @@ venv/
 # OS / editor
 .DS_Store
 .vscode/
+
+# Local-only files
+/A1_colab_train_offpolicy.ipynb
+/A1_pc1_train_offpolicy.ipynb
+/A1_pc2_train_offpolicy.ipynb
+/offpolicy.py
+/contract.json
