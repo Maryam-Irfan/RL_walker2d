@@ -1,0 +1,17 @@
+Environment,Algorithm,Setting,Seeds,Return,Episode length,Retention
+Walker2d,SAC,default,3,"2,735 ± 1,048",779,1.00 ± 0.00
+Walker2d,SAC,friction x0.5,3,"2,422 ± 1,114",712,0.84 ± 0.11
+Walker2d,SAC,friction x1.5,3,"1,837 ± 1,262",525,0.66 ± 0.27
+Walker2d,SAC,torso mass x1.5,3,"2,350 ± 1,014",661,0.83 ± 0.08
+Walker2d,TD3,default,2,"1,178 ± 159",458,1.00 ± 0.00
+Walker2d,TD3,friction x0.5,2,897 ± 91,369,0.79 ± 0.18
+Walker2d,TD3,friction x1.5,2,995 ± 375,405,0.82 ± 0.21
+Walker2d,TD3,torso mass x1.5,2,891 ± 2,345,0.77 ± 0.10
+Hopper,SAC,default,2,841 ± 106,256,1.00 ± 0.00
+Hopper,SAC,friction x0.5,2,606 ± 135,212,0.71 ± 0.07
+Hopper,SAC,friction x1.5,2,395 ± 24,145,0.48 ± 0.09
+Hopper,SAC,torso mass x1.5,2,710 ± 24,221,0.85 ± 0.08
+Hopper,TD3,default,2,"1,134 ± 792",454,1.00 ± 0.00
+Hopper,TD3,friction x0.5,2,956 ± 624,375,0.90 ± 0.08
+Hopper,TD3,friction x1.5,2,344 ± 10,143,0.58 ± 0.40
+Hopper,TD3,torso mass x1.5,2,665 ± 316,232,0.77 ± 0.26

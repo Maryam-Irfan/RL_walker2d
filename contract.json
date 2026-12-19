@@ -1,0 +1,42 @@
+{
+  "env_ids": {
+    "walker2d": "Walker2d-v4",
+    "hopper": "Hopper-v4"
+  },
+  "total_steps": {
+    "walker2d": 500000,
+    "hopper": 300000
+  },
+  "seeds": {
+    "walker2d": [
+      1,
+      2,
+      3
+    ],
+    "hopper": [
+      1,
+      2
+    ]
+  },
+  "eval_every": 10000,
+  "eval_episodes": 5,
+  "gamma": 0.99,
+  "run_folder": "results/{algo}_{env}_s{seed}/",
+  "eval_csv_columns": [
+    "step",
+    "return_mean",
+    "return_std",
+    "length_mean"
+  ],
+  "train_csv_columns": [
+    "step",
+    "episode_return",
+    "episode_length"
+  ],
+  "robustness_csv_columns": [
+    "setting",
+    "seed",
+    "return_mean",
+    "return_std"
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "final_return": -105.73019908099134,
+  "best_return": -96.47853038409946,
+  "steps": 15000,
+  "minutes": 3.2,
+  "steps_per_sec": 77.2,
+  "platform": "pc",
+  "device": "cpu"
+}
