@@ -650,9 +650,9 @@ def write_summary(figs_dir, tables, baselines, runs):
 # ============================================================================
 # ENTRY POINT
 # ============================================================================
-def build_all(runs_root="outputs_member_b/runs", results_root="results",
-              robustness_dir="outputs_member_b/robustness",
-              figs_dir="outputs_member_b/figures"):
+def build_all(runs_root="outputs/runs", results_root="results",
+              robustness_dir="outputs/robustness",
+              figs_dir="figures/member_b_figures"):
     """Build every Member B figure and the two integrated figures."""
     figs_dir = Path(figs_dir)
     figs_dir.mkdir(parents=True, exist_ok=True)
@@ -705,9 +705,9 @@ if __name__ == "__main__":
     import argparse
 
     p = argparse.ArgumentParser(description="Build Member B and combined figures.")
-    p.add_argument("--runs-root", default="outputs_member_b/runs")
+    p.add_argument("--runs-root", default="outputs/runs")
     p.add_argument("--results-root", default="results")
-    p.add_argument("--robustness-dir", default="outputs_member_b/robustness")
-    p.add_argument("--figs-dir", default="outputs_member_b/figures")
+    p.add_argument("--robustness-dir", default="outputs/robustness")
+    p.add_argument("--figs-dir", default="figures/member_b_figures")
     args = p.parse_args()
     build_all(args.runs_root, args.results_root, args.robustness_dir, args.figs_dir)

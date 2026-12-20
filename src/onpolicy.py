@@ -823,8 +823,8 @@ def build_parser():
                    help="default 3e-4 for PPO, 7e-4 for A2C")
     p.add_argument("--tag", default="")
     p.add_argument("--name", default="")
-    p.add_argument("--out-root", default="outputs_member_b/runs")
-    p.add_argument("--tensorboard", default="outputs_member_b/tensorboard",
+    p.add_argument("--out-root", default="outputs/runs")
+    p.add_argument("--tensorboard", default="outputs/tensorboard",
                    help="empty string disables TensorBoard logging")
     p.add_argument("--platform", default="unknown")
     p.add_argument("--device", default="cpu")

@@ -98,9 +98,10 @@ Every algorithm also runs on Hopper, so the Walker2d-vs-Hopper comparison is ava
 
 ```text
 RL_walker2d/
-├── README.md
+├── README.md                                    # this file: setup, commands, results
+├── AlishaSiddiqui_MaryamIrfan_Project_Report.pdf   # the final report
 ├── requirements.txt
-├── .gitignore                       # excludes results/, *.pt, videos/
+├── .gitignore
 ├── run_member_b.py                  # one command runs Member B's whole pipeline
 ├── src/                             # Member B's on-policy module
 │   ├── onpolicy.py                  # PPO and A2C, from scratch in PyTorch
@@ -109,6 +110,8 @@ RL_walker2d/
 │   ├── robustness.py                # perturbed-dynamics evaluation
 │   ├── contract.py                  # publishes runs into results/
 │   └── plots.py                     # figures and summary tables
+├── scripts/
+│   └── speed_test_sac.py            # throughput check for the off-policy module
 ├── notebooks/
 │   ├── A0_setup_local.ipynb         # environment install and speed test
 │   ├── A1_train_offpolicy.ipynb     # SAC and TD3: Pendulum check, training queue
@@ -118,24 +121,59 @@ RL_walker2d/
 │   ├── B2_a2c.ipynb                 # A2C: training, PPO vs A2C
 │   ├── B3_ablation_and_videos.ipynb # observation-normalisation ablation, videos
 │   ├── B4_robustness_onpolicy.ipynb # on-policy robustness
-│   └── B5_final_comparison.ipynb    # reads every results folder, builds combined figures
-├── figures/                         # Member A's PNGs for the report (committed)
-├── outputs_member_b/                # Member B's outputs (not committed)
-│   ├── runs/<algo>_<env>_seed<n>/   # config.json, train.csv, updates.csv, eval.csv, best.pt
-│   ├── tensorboard/                 # SummaryWriter logs
-│   ├── videos/                      # .mp4 rollouts of the best policies
-│   ├── robustness/                  # robustness_<algo>_<env>.csv
-│   └── figures/                     # Member B's PNGs and summary tables
-├── results/                         # shared integration folder (see section 7)
-└── report/
-    └── final_report.pdf
+│   ├── B5_final_comparison.ipynb    # reads every results folder, builds combined figures
+│   └── B_PPO_A2C_output.ipynb       # the executed Kaggle run, with outputs kept
+├── figures/                         # Member A's PNGs and tables for the report
+│   ├── fig1_walker2d_algorithms.png ... fig7_robustness.png
+│   ├── table_main_results.csv, table_robustness.csv, table_lr_sweep.csv, table_per_run.csv
+│   └── member_b_figures/            # Member B's PNGs and tables for the report
+│       ├── figB1_ppo_vs_a2c_walker2d.png   # PPO vs A2C, Walker2d (RQ4)
+│       ├── figB1_ppo_vs_a2c_hopper.png     # PPO vs A2C, Hopper
+│       ├── figB2_obs_norm_ablation.png     # observation-normalisation ablation
+│       ├── figB3_ppo_diagnostics.png       # policy loss, value loss, KL, clip fraction
+│       ├── figB4_robustness_onpolicy.png   # retention under perturbation (RQ7)
+│       ├── figB5_all_algorithms_walker2d.png  # integrated, all four algorithms (RQ1, RQ2)
+│       ├── figB6_walker2d_vs_hopper.png    # integrated, both environments (RQ6, RQ7)
+│       ├── figB7_random_baseline.png       # random-policy reference
+│       ├── table_combined_results.csv, table_onpolicy_results.csv
+│       ├── table_robustness_onpolicy.csv, table_ablation.csv, table_per_run_member_b.csv
+│       └── summary_member_b.md             # all Member B tables as Markdown
+├── outputs/                         # Member B's run outputs (committed for submission)
+│   ├── runs/<algo>_<env>_seed<n>/   # config.json, train.csv, updates.csv, eval.csv
+│   ├── tensorboard/                 # SummaryWriter logs, one folder per run
+│   ├── robustness/                  # robustness_<algo>_<env>.csv + robustness_raw.csv
+│   ├── ppo_walker2d_s1-episode-0.mp4   # best PPO on Walker2d
+│   ├── ppo_hopper_s1-episode-0.mp4     # best PPO on Hopper
+│   ├── a2c_walker2d_s2-episode-0.mp4   # best A2C on Walker2d (stands still)
+│   └── a2c_hopper_s2-episode-0.mp4     # best A2C on Hopper (stands still)
+└── results/                         # shared integration folder (see section 7)
+    └── <algo>_<env>_s<n>/           # Member A's runs, plus Member B's published copies
 ```
 
-Training outputs go to `results/` and `outputs_member_b/`. They are **not** committed
-(see `.gitignore`), because checkpoints and logs are large and can be regenerated.
+### Where each deliverable is
 
-**Why Member B has two output folders.** The module writes its runs to
-`outputs_member_b/runs/<algo>_<env>_seed<n>/`. The integration contract in
+| Deliverable | Path |
+|---|---|
+| Final report (PDF) | `AlishaSiddiqui_MaryamIrfan_Project_Report.pdf` (repository root) |
+| Member A's figures and tables | `figures/` |
+| Member B's figures and tables | `figures/member_b_figures/` |
+| Rollout videos (`.mp4`) | `outputs/` |
+| Member B's training logs | `outputs/runs/` and `outputs/tensorboard/` |
+| Robustness CSVs | `outputs/robustness/` |
+| Member A's training logs | `results/` |
+
+**What is and is not committed.** The CSV logs, TensorBoard event files, figures, tables,
+videos and the random-policy baselines (`results/random_walker2d.json`,
+`results/random_hopper.json`) are all committed, so every number and figure in the report
+can be traced to the run that produced it without re-training. Model checkpoints
+(`best.pt`) are **not** committed - `.gitignore` excludes `*.pt` because they are large.
+Robustness evaluation and video recording load a checkpoint, so reproducing those two
+steps from a fresh clone requires running the training stage first
+(see [Section 10](#10-reproducing-the-report-results)).
+
+**Why Member B's runs appear in two places.** The module writes its runs to
+`<out-root>/runs/<algo>_<env>_seed<n>/`, which for the committed results is
+`outputs/runs/`. The integration contract in
 [Section 7](#7-output-format-integration-contract) instead names
 `results/<algo>_<env>_s<n>/`, and Member A's analysis notebook matches run folders with a
 regular expression that requires the `_s<n>` form. `src/contract.py` copies each finished
@@ -246,7 +284,7 @@ MUJOCO_GL=osmesa python run_member_b.py --only videos
 TensorBoard, from the repository root:
 
 ```bash
-tensorboard --logdir outputs_member_b/tensorboard
+tensorboard --logdir outputs/tensorboard
 ```
 
 ### Member B: the notebooks
@@ -436,53 +474,200 @@ used for the ablation.
 
 ## 10. Reproducing the report results
 
-**Off-policy (Member A)**
+Everything below assumes the repository root as the working directory, and the
+environment from [Section 5](#5-setup).
 
-1. Run `A1_train_offpolicy.ipynb` for every SAC and TD3 run listed in
+### Quick start: Member B's entire module, one command
+
+```bash
+python run_member_b.py
+```
+
+That single command runs all ten stages in order and writes the committed layout:
+PPO on Walker2d (seeds 1, 2, 3, 300k steps each), A2C on Walker2d (seeds 1, 2),
+PPO and A2C on Hopper (seeds 1, 2, 200k steps each), the observation-normalisation
+ablation, the random baseline, robustness on every checkpoint, the rollout videos,
+the contract export into `results/`, and every figure and table.
+
+The defaults are the committed layout, so no flags are needed: runs, TensorBoard logs,
+robustness CSVs and videos go to `outputs/`, and figures and tables to
+`figures/member_b_figures/`.
+
+Expect roughly 8-10 CPU-hours in total at the ~900-1,200 steps/second these runs
+recorded. Every stage is resumable: a run that already has `DONE.json` is skipped, so
+re-running the same command after a Kaggle timeout carries on where it stopped.
+
+### Stage by stage
+
+Each stage can be run on its own. The stage names are `train`, `baseline`,
+`robustness`, `videos`, `publish` and `figures`.
+
+Correctness checks first - no run counts until these pass:
+
+```bash
+python -m src.checks_onpolicy
+```
+
+Training only (the long stage):
+
+```bash
+python run_member_b.py --only train
+```
+
+Robustness only - 20 deterministic episodes per setting, no retraining:
+
+```bash
+python run_member_b.py --only robustness
+```
+
+Videos only. EGL is tried first; if the machine has no EGL driver, force the software
+renderer:
+
+```bash
+MUJOCO_GL=osmesa python run_member_b.py --only videos
+```
+
+Figures and tables only:
+
+```bash
+python run_member_b.py --only figures
+```
+
+Everything except the long training stage:
+
+```bash
+python run_member_b.py --skip train
+```
+
+A two-minute end-to-end check of the whole pipeline with tiny budgets. The numbers it
+produces are meaningless and must not go in the report:
+
+```bash
+python run_member_b.py --quick --out-root /tmp/pipeline_check --figs-root /tmp/pipeline_check/figures --results-root /tmp/pipeline_check/results
+```
+
+### Important: checkpoints are not committed
+
+`.gitignore` excludes `*.pt`, so `best.pt` files are not in the repository. The
+**robustness** and **videos** stages load a checkpoint. From a fresh clone they will
+find nothing and skip, which is why the training stage has to run first. The CSV logs,
+TensorBoard events, figures, tables and the four `.mp4` files already in `outputs/` are
+committed, so the **figures** stage alone will regenerate every plot and table from the
+committed logs without any training:
+
+```bash
+python run_member_b.py --only figures
+```
+
+This was verified: regenerating `table_combined_results.csv` from the committed logs
+reproduces the committed file byte for byte.
+
+### Off-policy module (Member A)
+
+1. Run `notebooks/A1_train_offpolicy.ipynb` for every SAC and TD3 run listed in
    [Section 8](#8-experimental-protocol), including the learning-rate sweep.
-2. Run `A2_robustness.ipynb` on the best checkpoints.
-3. Run `A3_analysis.ipynb` to regenerate `figures/`.
+2. Run `notebooks/A2_robustness.ipynb` on the best checkpoints.
+3. Run `notebooks/A3_analysis.ipynb` to regenerate `figures/`.
 
-**On-policy (Member B)**
+### Integration
 
-4. Run `python run_member_b.py` (or notebooks `B1`–`B4`). This covers the PPO and A2C
-   runs, the ablation, the random baseline, robustness and the videos, and publishes
-   everything into `results/`.
+Member B's runs are published into `results/` under the contract's folder name by the
+`publish` stage, so Member A's `A3_analysis.ipynb` picks up PPO and A2C automatically
+with no edit to either member's code:
 
-**Integration**
+```bash
+python run_member_b.py --only publish
+```
 
-5. Put both members' `results/` folders in one place and run
-   `B5_final_comparison.ipynb`. It writes the combined figures and tables to
-   `outputs_member_b/figures/`.
+The combined four-algorithm figures and tables come from
+`notebooks/B5_final_comparison.ipynb`, or equivalently from the `figures` stage above.
 
-Member A's `A3_analysis.ipynb` also picks up the PPO and A2C runs automatically once they
-are in `results/`, because `src/contract.py` publishes them under the contract's folder
-name.
+### Notebooks
 
-Seeds are set for Python, NumPy, PyTorch and the environment. GPU and CPU runs can still differ slightly,
-because some PyTorch operations are not deterministic.
+`B1`-`B5` call the same `src/` functions as `run_member_b.py`, so either route gives the
+same results. `notebooks/B_PPO_A2C_output.ipynb` is the executed Kaggle run with its
+outputs kept, for anyone who wants to read the training logs without re-running them.
+
+### Determinism
+
+Seeds are set for Python, NumPy, PyTorch and the environments, and evaluation episodes
+use fixed seeds (`seed + 10,000 + episode` for evaluation, `50,000 + episode` for
+robustness). Runs on different hardware can still differ slightly, because some PyTorch
+operations are not bitwise deterministic across platforms.
 
 ---
 
 ## 11. Results
 
-_To be filled in from the final runs. Only measured values belong here._
+All values below are measured from the committed runs. Member B's rows are generated,
+not typed: they come from `figures/member_b_figures/table_combined_results.csv`, which
+`run_member_b.py` writes. Member A's rows come from `figures/table_main_results.csv`.
 
-Member B's tables are generated, not typed: `run_member_b.py` (or
-`B5_final_comparison.ipynb`) writes them to `outputs_member_b/figures/` as
-`table_onpolicy_results.csv`, `table_combined_results.csv`,
-`table_robustness_onpolicy.csv`, `table_ablation.csv` and `summary_member_b.md`. Copy the
-numbers from there rather than re-deriving them.
+**Final return** is the mean of the last three evaluations, then mean ± std across seeds.
+**Best return** is the highest single evaluation over all seeds. **Steps to 1,000** is the
+first step at which the three-evaluation moving average passes a return of 1,000, with the
+number of seeds that reached it in brackets.
 
-| Algorithm | Walker2d final return | Hopper final return | Steps to 1,000 (Walker2d) | Seeds |
+### Walker2d (300,000 steps)
+
+| Algorithm | Seeds | Final return | Best return | Steps to 1,000 |
 |---|---|---|---|---|
-| SAC | | | | |
-| TD3 | | | | |
-| PPO | | | | |
-| A2C | | | | |
-| Random | | | — | 50 episodes |
+| SAC | 3 | 2,414 ± 1,078 | 3,803 | 165k (2/3) |
+| TD3 | 2 | 895 ± 112 | 1,546 | 290k (1/2) |
+| PPO | 3 | 1,123 ± 189 | 1,761 | 255k (2/3) |
+| A2C | 2 | 568 ± 453 | 1,025 | 150k (1/2)* |
+| Random | 50 ep. | 2.2 ± 6.8 | — | — |
 
-Figures are in `figures/`, and the full discussion is in `report/final_report.pdf`.
+### Hopper (200,000 steps)
+
+| Algorithm | Seeds | Final return | Best return | Steps to 1,000 |
+|---|---|---|---|---|
+| SAC | 2 | 733 ± 94 | 961 | not reached |
+| TD3 | 2 | 801 ± 480 | 2,147 | 160k (1/2) |
+| PPO | 2 | 1,352 ± 306 | 1,874 | 130k (2/2) |
+| A2C | 2 | 659 ± 326 | 1,017 | 40k (2/2)* |
+| Random | 50 ep. | 18.9 ± 18.7 | — | — |
+
+\* A2C crosses 1,000 by standing still rather than by walking. See the third bullet below:
+the threshold is reached, but not in the way the metric is meant to capture.
+
+### What the results show
+
+- **SAC has the higher ceiling on Walker2d; PPO is the steadier method and wins on
+  Hopper.** On Walker2d SAC ends at 2,414 ± 1,078 against PPO's 1,123 ± 189 - roughly
+  twice the return, but with more than five times the spread across seeds, and one SAC
+  seed stalled near 950. PPO's three seeds finished within 189 of each other and two of
+  three passed 1,000. On Hopper the ranking reverses outright: PPO reaches 1,352 ± 306
+  and both seeds pass 1,000 by 130k steps, ahead of TD3 (801 ± 480) and SAC (733 ± 94),
+  neither of which converged inside the budget. With two or three seeds these differences
+  are consistent or suggestive, not statistically significant.
+
+- **The observation-normalisation ablation did not cost final return on the one seed
+  tested, but it did slow early learning.** PPO on Walker2d with `--no-obs-norm`
+  (seed 1, same budget) finished at 1,402 against 1,259 for the normalised run and
+  reached a higher single evaluation (2,147 against 1,761), while its area under the
+  curve was lower (667 against 766) and it needed 260k steps to pass 1,000 instead of
+  230k. So normalisation bought faster early progress rather than a better endpoint here.
+  This is one seed per configuration and is indicative only; the curves are in
+  `figures/member_b_figures/figB2_obs_norm_ablation.png` and the numbers in
+  `table_ablation.csv`.
+
+- **The videos show A2C solving the wrong problem: it stands still for the full 1,000
+  steps to farm the `+1.0` healthy bonus.** `outputs/a2c_walker2d_s2-episode-0.mp4` and
+  `outputs/a2c_hopper_s2-episode-0.mp4` show a motionless robot. The logs agree: A2C's
+  best Walker2d seed ends at a return of 1,020 with a mean evaluation episode length of
+  exactly 1,000.0 steps and a standard deviation across episodes of about 3, and its best
+  Hopper seed ends at 985 with the same 1,000.0 length. A return of about 1,000 over
+  exactly 1,000 steps is the survival bonus alone with almost no forward velocity. This
+  is the local optimum the project plan anticipated, and it is why A2C's "steps to 1,000"
+  entries are marked with an asterisk: the number is real, but it measures standing
+  upright, not locomotion. PPO's Walker2d seed 1, by contrast, earns 1,259 while falling
+  at step 408, which is only possible by actually moving forward.
+
+Member B's full tables, including robustness and per-run metrics, are in
+`figures/member_b_figures/` (`summary_member_b.md` collects them all as Markdown).
+Member A's are in `figures/`. The complete discussion is in
+`AlishaSiddiqui_MaryamIrfan_Project_Report.pdf`.
 
 ---
 

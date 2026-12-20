@@ -52,27 +52,31 @@ os.environ.setdefault("MUJOCO_GL", "egl")
 REPO = Path(__file__).resolve().parent
 sys.path.insert(0, str(REPO))
 
-# Output roots. Defaults match the layout the README documents; both can be
-# pointed elsewhere (--out-root, --results-root), which is what the smoke test
-# uses so a pipeline check never touches the committed results/ folder.
-OUT = REPO / "outputs_member_b"
+# Output roots. These defaults are the layout actually committed to the
+# repository, so a bare `python run_member_b.py` reproduces the submitted tree
+# in place. Videos sit directly in OUT, and the figures go to
+# figures/member_b_figures/ next to Member A's figures, because both members'
+# plots are read from figures/ for the report.
+# All three can be pointed elsewhere (--out-root, --figs-root, --results-root),
+# which is how a pipeline check avoids touching the committed outputs.
+OUT = REPO / "outputs"
 RUNS_DIR = OUT / "runs"
 TB_DIR = OUT / "tensorboard"
-VIDEO_DIR = OUT / "videos"
+VIDEO_DIR = OUT
 ROBUST_DIR = OUT / "robustness"
-FIGS_DIR = OUT / "figures"
+FIGS_DIR = REPO / "figures" / "member_b_figures"
 RESULTS_DIR = REPO / "results"
 
 
-def set_roots(out_root, results_root):
+def set_roots(out_root, results_root, figs_root=None):
     """Point every output directory at a different root."""
     global OUT, RUNS_DIR, TB_DIR, VIDEO_DIR, ROBUST_DIR, FIGS_DIR, RESULTS_DIR
     OUT = Path(out_root)
     RUNS_DIR = OUT / "runs"
     TB_DIR = OUT / "tensorboard"
-    VIDEO_DIR = OUT / "videos"
+    VIDEO_DIR = OUT
     ROBUST_DIR = OUT / "robustness"
-    FIGS_DIR = OUT / "figures"
+    FIGS_DIR = Path(figs_root) if figs_root else OUT / "figures"
     RESULTS_DIR = Path(results_root)
 
 WALKER_STEPS = 300_000
@@ -241,12 +245,16 @@ def main():
     p.add_argument("--video-episodes", type=int, default=1)
     p.add_argument("--no-tensorboard", action="store_true")
     p.add_argument("--out-root", default=str(OUT),
-                   help="where runs, figures, videos and robustness are written")
+                   help="where runs, tensorboard logs, videos and robustness go")
+    p.add_argument("--figs-root", default=None,
+                   help="where figures and tables go "
+                        "(default figures/member_b_figures/, or <out-root>/figures "
+                        "when --out-root is given)")
     p.add_argument("--results-root", default=str(RESULTS_DIR),
                    help="shared results/ folder used by the integration contract")
     args = p.parse_args()
 
-    set_roots(args.out_root, args.results_root)
+    set_roots(args.out_root, args.results_root, args.figs_root)
 
     walker_steps, hopper_steps = args.steps_walker2d, args.steps_hopper
     baseline_eps = args.baseline_episodes

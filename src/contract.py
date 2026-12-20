@@ -1,7 +1,7 @@
 """
 INTEGRATION-CONTRACT EXPORT
 ===========================
-Member B's runs live in `outputs_member_b/runs/<algo>_<env>_seed<seed>/`.
+Member B's runs live in `outputs/runs/<algo>_<env>_seed<seed>/`.
 The project's integration contract (README section 7) instead names
 `results/<algo>_<env>_s<seed>/`, and Member A's analysis notebook matches run
 folders with a regular expression that requires the `_s<seed>` form.
@@ -37,7 +37,7 @@ def contract_name(algo, env, seed, tag=""):
     return f"{algo}_{env}{'_' + tag if tag else ''}_s{seed}"
 
 
-def publish_runs(runs_root="outputs_member_b/runs", results_root="results",
+def publish_runs(runs_root="outputs/runs", results_root="results",
                  require_done=True, verbose=True):
     """Copy every finished Member B run into results/ under its contract name.
 
@@ -78,7 +78,7 @@ def publish_runs(runs_root="outputs_member_b/runs", results_root="results",
     return published
 
 
-def publish_robustness(robustness_dir="outputs_member_b/robustness",
+def publish_robustness(robustness_dir="outputs/robustness",
                        results_root="results", verbose=True):
     """Copy the per-algorithm robustness CSVs into results/.
 
@@ -101,8 +101,8 @@ def publish_robustness(robustness_dir="outputs_member_b/robustness",
     return copied
 
 
-def publish_all(runs_root="outputs_member_b/runs",
-                robustness_dir="outputs_member_b/robustness",
+def publish_all(runs_root="outputs/runs",
+                robustness_dir="outputs/robustness",
                 results_root="results", verbose=True):
     print("Publishing Member B runs to the shared results/ folder:")
     runs = publish_runs(runs_root, results_root, verbose=verbose)
@@ -115,8 +115,8 @@ if __name__ == "__main__":
     import argparse
 
     p = argparse.ArgumentParser(description="Publish Member B runs to results/.")
-    p.add_argument("--runs-root", default="outputs_member_b/runs")
-    p.add_argument("--robustness-dir", default="outputs_member_b/robustness")
+    p.add_argument("--runs-root", default="outputs/runs")
+    p.add_argument("--robustness-dir", default="outputs/robustness")
     p.add_argument("--results-root", default="results")
     args = p.parse_args()
     publish_all(args.runs_root, args.robustness_dir, args.results_root)

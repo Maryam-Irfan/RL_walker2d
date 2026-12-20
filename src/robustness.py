@@ -181,8 +181,8 @@ if __name__ == "__main__":
     import argparse
 
     p = argparse.ArgumentParser(description="Robustness evaluation for PPO/A2C.")
-    p.add_argument("--runs-root", default="outputs_member_b/runs")
-    p.add_argument("--out-dir", default="outputs_member_b/robustness")
+    p.add_argument("--runs-root", default="outputs/runs")
+    p.add_argument("--out-dir", default="outputs/robustness")
     p.add_argument("--episodes", type=int, default=EPISODES)
     p.add_argument("--device", default="cpu")
     args = p.parse_args()
