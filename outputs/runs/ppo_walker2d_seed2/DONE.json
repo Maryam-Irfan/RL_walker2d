@@ -1,0 +1,9 @@
+{
+  "final_return": 855.9975747219274,
+  "best_return": 966.3188116290515,
+  "steps": 300000,
+  "minutes": 5.5,
+  "steps_per_sec": 918.4,
+  "platform": "kaggle",
+  "device": "cpu"
+}

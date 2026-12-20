@@ -1,0 +1,5 @@
+Environment,Algorithm,Seeds,Steps,Final return,Best return,AUC,"Steps to 1,000",reached,Max collapse,× random,Steps/s
+Walker2d,PPO,3,"300,000","1,123 ± 189","1,761",658 ± 79,255k,2/3,112 ± 115,514×,909
+Walker2d,A2C,2,"300,000",568 ± 453,"1,025",424 ± 309,150k,1/2,98 ± 56,260×,"1,168"
+Hopper,PPO,2,"200,000","1,352 ± 306","1,874",809 ± 85,130k,2/2,97 ± 95,71×,922
+Hopper,A2C,2,"200,000",659 ± 326,"1,017",897 ± 55,40k,2/2,352 ± 322,35×,"1,019"

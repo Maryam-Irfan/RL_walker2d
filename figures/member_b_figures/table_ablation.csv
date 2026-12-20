@@ -1,0 +1,3 @@
+Configuration,Seeds,Final return,Best return,AUC,Final episode length
+with observation normalisation,1,"1,259","1,761",766,408
+without observation normalisation,1,"1,402","2,147",667,623
