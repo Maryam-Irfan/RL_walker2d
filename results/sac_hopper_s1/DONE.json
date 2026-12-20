@@ -1,0 +1,9 @@
+{
+  "final_return": 639.7084556917932,
+  "best_return": 735.7996465772342,
+  "steps": 200000,
+  "minutes": 38.3,
+  "steps_per_sec": 87.0,
+  "platform": "colab",
+  "device": "cuda"
+}

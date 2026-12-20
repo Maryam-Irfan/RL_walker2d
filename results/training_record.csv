@@ -1,0 +1,12 @@
+id,run,env_id,steps,lr,platform,device,minutes,steps/s,final return,best return
+1,sac_walker2d_s1,Walker2d-v4,"300,000",0.0003,colab,cuda,62.4,80.2,2778.8,3247.9
+2,sac_walker2d_s2,Walker2d-v4,"300,000",0.0003,pc,cpu,295.7,16.9,949.7,1229.6
+3,sac_walker2d_s3,Walker2d-v4,"300,000",0.0003,pc,cpu,297.7,16.8,3513.6,3803.2
+4,td3_walker2d_s1,Walker2d-v4,"300,000",0.0003,colab,cuda,27.6,180.8,1007.0,1545.6
+5,td3_walker2d_s2,Walker2d-v4,"300,000",0.0003,colab,cuda,28.3,176.9,783.1,1041.5
+6,sac_hopper_s1,Hopper-v4,"200,000",0.0003,colab,cuda,38.3,87.0,639.7,735.8
+7,sac_hopper_s2,Hopper-v4,"200,000",0.0003,colab,cuda,40.1,83.1,826.8,961.1
+8,sac_walker2d_lr1e-4_s1,Walker2d-v4,"200,000",0.0001,pc,cpu,93.8,35.5,765.1,841.3
+9,sac_walker2d_lr1e-3_s1,Walker2d-v4,"200,000",0.001,pc,cpu,97.2,34.3,1893.5,2310.2
+10,td3_hopper_s1,Hopper-v4,"200,000",0.0003,pc,cpu,77.4,43.1,1280.6,2147.4
+11,td3_hopper_s2,Hopper-v4,"200,000",0.0003,pc,cpu,77.3,43.1,320.7,357.7
