@@ -3,5 +3,8 @@ gymnasium[mujoco]>=1.0
 numpy
 pandas
 matplotlib
+tensorboard
 moviepy
+imageio
+imageio-ffmpeg
 nbstripout

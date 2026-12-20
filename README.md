@@ -101,23 +101,46 @@ RL_walker2d/
 ├── README.md
 ├── requirements.txt
 ├── .gitignore                       # excludes results/, *.pt, videos/
+├── run_member_b.py                  # one command runs Member B's whole pipeline
+├── src/                             # Member B's on-policy module
+│   ├── onpolicy.py                  # PPO and A2C, from scratch in PyTorch
+│   ├── checks_onpolicy.py           # correctness checks (run these first)
+│   ├── evaluation.py                # random baseline, .mp4 recording
+│   ├── robustness.py                # perturbed-dynamics evaluation
+│   ├── contract.py                  # publishes runs into results/
+│   └── plots.py                     # figures and summary tables
 ├── notebooks/
-│   ├── A1_sac.ipynb                 # SAC: implementation, Pendulum check, training
-│   ├── A2_td3.ipynb                 # TD3: implementation, Pendulum check, training
-│   ├── A3_sac_lr_sweep.ipynb        # SAC learning-rate sensitivity
-│   ├── A4_robustness_offpolicy.ipynb
-│   ├── B1_ppo.ipynb                 # PPO: implementation, Pendulum check, training
-│   ├── B2_a2c.ipynb                 # A2C: implementation, check, training
-│   ├── B3_random_baseline.ipynb
-│   ├── B4_robustness_onpolicy.ipynb
+│   ├── A0_setup_local.ipynb         # environment install and speed test
+│   ├── A1_train_offpolicy.ipynb     # SAC and TD3: Pendulum check, training queue
+│   ├── A2_robustness.ipynb          # off-policy robustness
+│   ├── A3_analysis.ipynb            # off-policy figures and tables
+│   ├── B1_ppo.ipynb                 # PPO: checks, speed test, training
+│   ├── B2_a2c.ipynb                 # A2C: training, PPO vs A2C
+│   ├── B3_ablation_and_videos.ipynb # observation-normalisation ablation, videos
+│   ├── B4_robustness_onpolicy.ipynb # on-policy robustness
 │   └── B5_final_comparison.ipynb    # reads every results folder, builds combined figures
-├── figures/                         # PNGs used in the report (committed)
+├── figures/                         # Member A's PNGs for the report (committed)
+├── outputs_member_b/                # Member B's outputs (not committed)
+│   ├── runs/<algo>_<env>_seed<n>/   # config.json, train.csv, updates.csv, eval.csv, best.pt
+│   ├── tensorboard/                 # SummaryWriter logs
+│   ├── videos/                      # .mp4 rollouts of the best policies
+│   ├── robustness/                  # robustness_<algo>_<env>.csv
+│   └── figures/                     # Member B's PNGs and summary tables
+├── results/                         # shared integration folder (see section 7)
 └── report/
     └── final_report.pdf
 ```
 
-Training outputs go to `results/`. They are **not** committed (see `.gitignore`), because
-checkpoints and logs are large and can be regenerated.
+Training outputs go to `results/` and `outputs_member_b/`. They are **not** committed
+(see `.gitignore`), because checkpoints and logs are large and can be regenerated.
+
+**Why Member B has two output folders.** The module writes its runs to
+`outputs_member_b/runs/<algo>_<env>_seed<n>/`. The integration contract in
+[Section 7](#7-output-format-integration-contract) instead names
+`results/<algo>_<env>_s<n>/`, and Member A's analysis notebook matches run folders with a
+regular expression that requires the `_s<n>` form. `src/contract.py` copies each finished
+run into `results/` under the contract name, so both conventions hold at once and neither
+member has to edit the other's code. The master runner does this automatically.
 
 ---
 
@@ -156,13 +179,83 @@ gymnasium[mujoco]>=1.0
 numpy
 pandas
 matplotlib
+tensorboard
 moviepy
+imageio
+imageio-ffmpeg
 nbstripout
 ```
+
+`tensorboard` is needed for Member B's training logs, and `imageio-ffmpeg` encodes the
+`.mp4` rollouts. Headless rendering also needs a system OpenGL library
+(`libegl1` or `libosmesa6`); see [Section 14](#14-troubleshooting).
 
 ---
 
 ## 6. How to run
+
+### Member B (on-policy): one command
+
+Everything in the on-policy module runs from a single entry point. On Kaggle, create a
+notebook with **Accelerator: None** (PPO and A2C are CPU-bound here; four MuJoCo
+environments stepping in lockstep dominate the cost and the 2×64 networks are tiny, so a
+GPU makes it slower) and **Internet: on**, then:
+
+```bash
+pip install -q "gymnasium[mujoco]>=1.0" tensorboard
+```
+
+```bash
+git clone https://github.com/Maryam-Irfan/RL_walker2d.git
+```
+
+```bash
+cd RL_walker2d && python run_member_b.py
+```
+
+That runs, in order: PPO on Walker2d (seeds 1, 2, 3), A2C on Walker2d (seeds 1, 2), PPO
+and A2C on Hopper (seeds 1, 2), the observation-normalisation ablation, the random
+baseline, robustness on every checkpoint, the videos, the contract export, and every
+figure and table.
+
+Check the pipeline first with tiny budgets — this takes a couple of minutes and the
+numbers must not go in the report:
+
+```bash
+python run_member_b.py --quick
+```
+
+Kaggle sessions time out. Every stage is resumable: a run that already wrote `DONE.json`
+is skipped, so re-running the same command carries on where it stopped. To work through
+the queue in several sessions, run one stage group at a time:
+
+```bash
+python run_member_b.py --only train
+```
+
+```bash
+python run_member_b.py --skip train
+```
+
+If video rendering is unavailable, pick a different backend before launching:
+
+```bash
+MUJOCO_GL=osmesa python run_member_b.py --only videos
+```
+
+TensorBoard, from the repository root:
+
+```bash
+tensorboard --logdir outputs_member_b/tensorboard
+```
+
+### Member B: the notebooks
+
+`B1`–`B5` call the same `src/` functions, so either route produces identical results. Run
+them in order; `B5_final_comparison.ipynb` is the project's only integration step and
+needs both members' runs present in `results/`.
+
+### Member A (off-policy): the notebooks
 
 Run each notebook top to bottom. Inside each algorithm notebook the order is:
 
@@ -205,6 +298,20 @@ them all without knowing which code produced them.
 
 Do not change this format once runs have started.
 
+Both modules write the robustness CSVs with two extra trailing columns,
+`length_mean` and `retention`. The four required columns come first and in the stated
+order, so the contract holds and the extra columns are there for anyone who wants them.
+
+Both modules also use the same perturbation names (`default`, `friction x0.5`,
+`friction x1.5`, `torso mass x1.5`), apply them to the compiled MuJoCo model the same way
+and use the same episode seeds, so the two files concatenate. Member B adds one further
+setting, `action noise 0.1`: Member A's perturbations change the body, this one changes
+the control channel.
+
+A run tagged with a variant, such as the learning-rate sweep or the
+observation-normalisation ablation, is published as
+`results/{algo}_{env}_{tag}_s{seed}/` and is excluded from the main results tables.
+
 ---
 
 ## 8. Experimental protocol
@@ -212,9 +319,23 @@ Do not change this format once runs have started.
 | Setting | Walker2d | Hopper |
 |---|---|---|
 | Environment ID | `Walker2d-v4` | `Hopper-v4` |
-| Step budget per run | 500,000 | 300,000 |
+| Step budget per run | 300,000 | 200,000 |
 | Evaluation | Deterministic policy, 5 episodes, every 10,000 steps, separate environment | same |
 | Discount γ | 0.99 | 0.99 |
+
+The budgets were set by the compute actually available and are the ones every completed
+run used; they are well below the 1–3 million steps of published benchmarks, so the
+results describe early-to-mid training rather than converged performance.
+
+**A note on step counting for the on-policy runs.** Gymnasium's vector environments
+auto-reset on the step *after* an episode ends, and that step is a placeholder: the
+action is ignored and the reward is exactly 0. Member B's step counter counts only real
+transitions, so a 300,000-step PPO run performs 300,000 genuine environment interactions,
+the same as a 300,000-step SAC run. The placeholders are excluded from the advantage
+estimate and from every loss. Because a rollout boundary never lands exactly on a
+multiple of 10,000, each evaluation runs at the nearest boundary and is recorded at its
+grid value, so every seed shares one step axis; the true step is logged to TensorBoard as
+`eval/true_step`.
 
 If `-v4` is unavailable in your Gymnasium version, use `-v5` for **both** environments and record it in `config.json`.
 
@@ -273,18 +394,70 @@ Defaults follow the original papers. Any change is recorded in each run's `confi
 Networks are MLPs with two hidden layers.
 
 - SAC and TD3 use 256 units per layer.
-- PPO and A2C may use 64 units per layer.
+- PPO and A2C use 64 units per layer.
+
+### On-policy settings in full
+
+PPO and A2C use the CleanRL MuJoCo reference configuration. They are deliberately
+identical except for the rows marked **differs**, so a gap between their learning curves
+is attributable to the clipped objective and the repeated epochs, which is what RQ4 asks.
+`B2_a2c.ipynb` asserts this before training.
+
+| Setting | PPO | A2C | |
+|---|---|---|---|
+| Network | 2 × 64, Tanh | 2 × 64, Tanh | same |
+| Initialisation | orthogonal: √2 hidden, 0.01 actor head, 1.0 critic head | same | same |
+| Optimiser | Adam, eps 1e-5 | Adam, eps 1e-5 | same |
+| Learning rate | 3e-4, linear decay | 7e-4, linear decay | **differs** |
+| Parallel environments | 4 | 4 | same |
+| Steps per environment | 512 (batch 2,048) | 5 (batch 20) | **differs** |
+| Epochs per rollout | 10 | 1 | **differs** |
+| Minibatch | 64 | full batch | **differs** |
+| Policy clipping | 0.2 | none | **differs** |
+| Value clipping | yes | none | **differs** |
+| γ, GAE λ | 0.99, 0.95 | 0.99, 0.95 | same |
+| Value / entropy coefficient | 0.5 / 0.0 | 0.5 / 0.0 | same |
+| Max gradient norm | 0.5 | 0.5 | same |
+| Advantage normalisation | per minibatch | per batch | same |
+| Observation normalisation | running mean/var, clipped to [-10, 10] | same | same |
+| Reward normalisation | by the std of the discounted return, clipped to [-10, 10] | same | same |
+
+A2C's `clip_coef` and `minibatch_size` are recorded as `null` in its `config.json`,
+because the algorithm never uses them.
+
+**Observation normalisation and the checkpoint.** The running mean and variance are
+stored inside `best.pt`. Whenever a checkpoint is replayed — evaluation, robustness
+testing, video recording — those statistics are loaded into the evaluation environment
+and updating is switched off. A policy evaluated under different normalisation from the
+one it trained with is not the same policy. `--no-obs-norm` disables normalisation and is
+used for the ablation.
 
 ---
 
 ## 10. Reproducing the report results
 
-1. Run `B3_random_baseline.ipynb` for both environments.
-2. Run every training run listed in [Section 8](#8-experimental-protocol) using the matching notebook.
-3. Run `A3_sac_lr_sweep.ipynb`.
-4. Run `A4_robustness_offpolicy.ipynb` and `B4_robustness_onpolicy.ipynb` on the best checkpoints.
-5. Copy every `results/` folder into one location and run `B5_final_comparison.ipynb`.
-   It writes all combined figures to `figures/`.
+**Off-policy (Member A)**
+
+1. Run `A1_train_offpolicy.ipynb` for every SAC and TD3 run listed in
+   [Section 8](#8-experimental-protocol), including the learning-rate sweep.
+2. Run `A2_robustness.ipynb` on the best checkpoints.
+3. Run `A3_analysis.ipynb` to regenerate `figures/`.
+
+**On-policy (Member B)**
+
+4. Run `python run_member_b.py` (or notebooks `B1`–`B4`). This covers the PPO and A2C
+   runs, the ablation, the random baseline, robustness and the videos, and publishes
+   everything into `results/`.
+
+**Integration**
+
+5. Put both members' `results/` folders in one place and run
+   `B5_final_comparison.ipynb`. It writes the combined figures and tables to
+   `outputs_member_b/figures/`.
+
+Member A's `A3_analysis.ipynb` also picks up the PPO and A2C runs automatically once they
+are in `results/`, because `src/contract.py` publishes them under the contract's folder
+name.
 
 Seeds are set for Python, NumPy, PyTorch and the environment. GPU and CPU runs can still differ slightly,
 because some PyTorch operations are not deterministic.
@@ -294,6 +467,12 @@ because some PyTorch operations are not deterministic.
 ## 11. Results
 
 _To be filled in from the final runs. Only measured values belong here._
+
+Member B's tables are generated, not typed: `run_member_b.py` (or
+`B5_final_comparison.ipynb`) writes them to `outputs_member_b/figures/` as
+`table_onpolicy_results.csv`, `table_combined_results.csv`,
+`table_robustness_onpolicy.csv`, `table_ablation.csv` and `summary_member_b.md`. Copy the
+numbers from there rather than re-deriving them.
 
 | Algorithm | Walker2d final return | Hopper final return | Steps to 1,000 (Walker2d) | Seeds |
 |---|---|---|---|---|
@@ -322,6 +501,26 @@ Every implementation passed these checks before its results were used:
 | Observation normalization | Statistics saved with the checkpoint and frozen at evaluation |
 | Evaluation | Separate environment, deterministic (mean) action |
 | Output format | Every `eval.csv` loads in `B5_final_comparison.ipynb` |
+
+The on-policy checks are automated. Run them before any training:
+
+```bash
+python -m src.checks_onpolicy
+```
+
+They cover, with the reason each one matters:
+
+| Check | What would be wrong without it |
+|---|---|
+| GAE zeroes the bootstrap on `terminated` only | Treating a time-limit cut as a real ending teaches every long, successful episode that its last state was worthless |
+| GAE with λ = 1 equals the discounted Monte-Carlo return | The advantage recursion itself is wrong |
+| Auto-reset placeholders get zero advantage and break the trace | The policy is trained on a transition that never happened |
+| PPO ratio is exactly 1 on the first minibatch | The stored log-probabilities do not match the policy that produced them, so every ratio is wrong |
+| Raw Gaussian samples leave [-1, 1]; `ClipAction` clips them | Either the clip is not needed, or out-of-range torques reach the simulator |
+| `obs_rms` is saved, reloads and stays frozen at evaluation | The evaluated policy is not the trained policy |
+| Orthogonal gains are √2 / 0.01 / 1.0 | The initialisation is not the one the hyperparameters assume |
+| Evaluation is reproducible for a fixed seed | Results cannot be reproduced |
+| A2C differs from PPO only in the clipping settings | RQ4 would not isolate clipping |
 
 ---
 
@@ -355,6 +554,10 @@ Every implementation passed these checks before its results were used:
 | `mujoco` import error | Run `pip install "gymnasium[mujoco]"` and restart the kernel. |
 | Results disappeared after a disconnect | Results were saved to the runtime's disk. Mount Drive before training. |
 | Video recording fails | Set `MUJOCO_GL=egl` before importing Gymnasium, and install `moviepy`. Skip videos if rendering is unavailable. |
+| `mujoco.FatalError: an OpenGL platform library has not been loaded` | The machine has no EGL or OSMesa library. On Debian or Ubuntu: `apt-get install -y libegl1 libosmesa6 libgl1-mesa-dri`. `src/evaluation.py` probes EGL, then OSMesa, then GLFW, and skips the video stage rather than failing if none works. |
+| `ValueError: Expected autoreset_mode to be NEXT_STEP or DISABLED` | Gymnasium's vector observation wrappers refuse `SAME_STEP`. The on-policy module uses `NEXT_STEP`, which is also why it flags and masks the placeholder steps. |
+| PPO is slower on a GPU than on a CPU | Expected. The 2×64 networks are tiny and the four MuJoCo environments dominate the cost. Use `--device cpu` (the default). |
+| A Kaggle session times out mid-queue | Re-run the same command. Any run with a `DONE.json` is skipped, so the queue continues from where it stopped. |
 | Training does not improve | Re-run the Pendulum check. Look for a `done = terminated or truncated` bug, a missing tanh correction, or gradients flowing into target networks. |
 | Run is much slower than expected | Check steps/sec in the speed test. Off-policy methods do a gradient update every step, so they are slower per step than PPO. |
 
