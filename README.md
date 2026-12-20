@@ -110,13 +110,15 @@ RL_walker2d/
 │   ├── robustness.py                # perturbed-dynamics evaluation
 │   ├── contract.py                  # publishes runs into results/
 │   └── plots.py                     # figures and summary tables
-├── scripts/
+├── scripts/                         # Member A's off-policy module
+│   ├── offpolicy.py                 # SAC and TD3, from scratch in PyTorch (training script)
 │   └── speed_test_sac.py            # throughput check for the off-policy module
 ├── notebooks/
 │   ├── A0_setup_local.ipynb         # environment install and speed test
 │   ├── A1_train_offpolicy.ipynb     # SAC and TD3: Pendulum check, training queue
 │   ├── A2_robustness.ipynb          # off-policy robustness
 │   ├── A3_analysis.ipynb            # off-policy figures and tables
+│   ├── A4_videos.ipynb              # off-policy policy videos (SAC vs TD3)
 │   ├── B1_ppo.ipynb                 # PPO: checks, speed test, training
 │   ├── B2_a2c.ipynb                 # A2C: training, PPO vs A2C
 │   ├── B3_ablation_and_videos.ipynb # observation-normalisation ablation, videos
@@ -146,9 +148,19 @@ RL_walker2d/
 │   ├── ppo_hopper_s1-episode-0.mp4     # best PPO on Hopper
 │   ├── a2c_walker2d_s2-episode-0.mp4   # best A2C on Walker2d (stands still)
 │   └── a2c_hopper_s2-episode-0.mp4     # best A2C on Hopper (stands still)
+├── videos/                          # Member A's policy videos (from A4_videos.ipynb)
+│   ├── walker2d_sac.mp4, walker2d_td3.mp4, hopper_sac.mp4, hopper_td3.mp4
+│   └── walker2d_sac_vs_td3.mp4 / .gif   # side-by-side comparison
 └── results/                         # shared integration folder (see section 7)
     └── <algo>_<env>_s<n>/           # Member A's runs, plus Member B's published copies
 ```
+
+**Where Member A's code lives.** SAC and TD3 are implemented in `scripts/offpolicy.py`, a
+standalone command-line script (one call trains one run). The same code also appears in
+`notebooks/A1_train_offpolicy.ipynb`, whose training-script cell writes it to disk with
+`%%writefile` so the notebook runs unchanged on Colab, Kaggle or a local PC; the two copies
+are identical. A1 launches each run as a separate process of this script, which is how
+several runs trained in parallel.
 
 ### Where each deliverable is
 
@@ -157,7 +169,9 @@ RL_walker2d/
 | Final report (PDF) | `AlishaSiddiqui_MaryamIrfan_Project_Report.pdf` (repository root) |
 | Member A's figures and tables | `figures/` |
 | Member B's figures and tables | `figures/member_b_figures/` |
-| Rollout videos (`.mp4`) | `outputs/` |
+| Member A's code (SAC, TD3) | `scripts/offpolicy.py` (also inside `notebooks/A1_train_offpolicy.ipynb`) |
+| Member A's policy videos (`.mp4`, `.gif`) | `videos/` |
+| Member B's rollout videos (`.mp4`) | `outputs/` |
 | Member B's training logs | `outputs/runs/` and `outputs/tensorboard/` |
 | Robustness CSVs | `outputs/robustness/` |
 | Member A's training logs | `results/` |
@@ -293,23 +307,35 @@ tensorboard --logdir outputs/tensorboard
 them in order; `B5_final_comparison.ipynb` is the project's only integration step and
 needs both members' runs present in `results/`.
 
-### Member A (off-policy): the notebooks
+### Member A (off-policy): notebooks or script
 
-Run each notebook top to bottom. Inside each algorithm notebook the order is:
+Run the notebooks in order, top to bottom:
 
-1. **Sanity check on Pendulum-v1.** This confirms the implementation learns before you spend hours on Walker2d.
-2. **Speed test (20k steps).** This tells you steps per second on your runtime, so you can estimate the length of a full run.
-3. **Training runs.** Set `env_id` and `seed` in the config cell and run once per seed.
-4. **Plots for that algorithm.**
+| Notebook | What it does | Runtime |
+|---|---|---|
+| `A0_setup_local.ipynb` | Installs dependencies, measures steps per second, sizes the run plan | CPU |
+| `A1_train_offpolicy.ipynb` | Pendulum check for SAC and TD3, then trains the runs assigned to the current platform | GPU optional |
+| `A2_robustness.ipynb` | Evaluates every `best.pt` under friction × 0.5, × 1.5 and torso mass × 1.5 | CPU |
+| `A3_analysis.ipynb` | Rebuilds every Member A figure and table from `results/` | CPU |
+| `A4_videos.ipynb` | Renders the best SAC and TD3 checkpoint per environment to `videos/` | CPU, needs OpenGL |
 
-Change the run by editing the config object, for example:
+A1 detects its platform (Colab, Kaggle or local PC) and trains only the runs whose `on`
+field in its run queue names that platform, so the same notebook was used on every
+machine. A run that already has `DONE.json` is skipped, so the notebook can be re-run
+after a disconnect. On Colab, results are written to Google Drive.
 
-```python
-cfg = SACConfig(env_id="Walker2d-v4", seed=1, total_steps=500_000)
-run_dir = train_sac(cfg)
+Any single run can also be trained directly from the command line, for example:
+
+```bash
+python scripts/offpolicy.py --algo sac --env walker2d --seed 1 --steps 300000 --out-root results
 ```
 
-Colab sessions can disconnect. Run **one seed per session** and keep results on Drive.
+```bash
+python scripts/offpolicy.py --algo td3 --env hopper --seed 2 --steps 200000 --out-root results
+```
+
+The learning-rate sweep adds `--lr` and a `--tag`, for example
+`--lr 1e-3 --tag lr1e-3 --steps 200000`.
 
 ---
 
@@ -564,10 +590,13 @@ reproduces the committed file byte for byte.
 
 ### Off-policy module (Member A)
 
-1. Run `notebooks/A1_train_offpolicy.ipynb` for every SAC and TD3 run listed in
-   [Section 8](#8-experimental-protocol), including the learning-rate sweep.
+1. Train the eleven SAC and TD3 runs listed in [Section 8](#8-experimental-protocol),
+   including the learning-rate sweep, with `notebooks/A1_train_offpolicy.ipynb` or
+   `scripts/offpolicy.py`.
 2. Run `notebooks/A2_robustness.ipynb` on the best checkpoints.
-3. Run `notebooks/A3_analysis.ipynb` to regenerate `figures/`.
+3. Run `notebooks/A3_analysis.ipynb` to regenerate `figures/`. This step needs only the
+   CSV logs in `results/`, not the checkpoints, so it works from a fresh clone.
+4. Run `notebooks/A4_videos.ipynb` to regenerate `videos/` (needs the checkpoints).
 
 ### Integration
 
@@ -722,7 +751,7 @@ They cover, with the reason each one matters:
 - Commit after every working session:
 
   ```bash
-  git add notebooks/A1_sac.ipynb
+  git add notebooks/A1_train_offpolicy.ipynb
   git commit -m "SAC: add evaluation logging"
   git push
   ```

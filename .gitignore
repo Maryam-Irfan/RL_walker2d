@@ -1,8 +1,6 @@
-# Training outputs (large, regenerated)
-results/
+# Model checkpoints (large; training logs in results/ and videos/ are committed)
 *.pt
 *.pth
-videos/
 
 # Python
 __pycache__/
