@@ -175,6 +175,7 @@ several runs trained in parallel.
 | Member B's training logs | `outputs/runs/` and `outputs/tensorboard/` |
 | Robustness CSVs | `outputs/robustness/` |
 | Member A's training logs | `results/` |
+| Member A's robustness CSVs and training record | `results/robustness_{sac,td3}_{env}.csv`, `results/training_record.csv` |
 
 **What is and is not committed.** The CSV logs, TensorBoard event files, figures, tables,
 videos and the random-policy baselines (`results/random_walker2d.json`,
