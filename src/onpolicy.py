@@ -486,7 +486,8 @@ def update_policy(agent, optimizer, batch, advantages, returns, args, device):
     b_advantages = flat(advantages)
     b_returns = flat(returns)
 
-    minibatch_size = args.minibatch_size if args.algo == "ppo" else n_real
+    # A2C takes one gradient step over the whole rollout; PPO splits it up.
+    minibatch_size = args.minibatch_size or n_real
     stats = {}
     clipfracs = []
     indices = np.arange(n_real)
@@ -508,9 +509,12 @@ def update_policy(agent, optimizer, batch, advantages, returns, args, device):
             with torch.no_grad():
                 # Schulman's low-variance estimator of KL(pi_old || pi_new).
                 approx_kl = ((ratio - 1) - logratio).mean().item()
-                clipfracs.append(
-                    ((ratio - 1.0).abs() > args.clip_coef).float().mean().item()
-                )
+                if args.clip_coef is not None:
+                    # Fraction of samples the clip would actually bite on.
+                    # A2C has no clip_coef at all, so there is nothing to report.
+                    clipfracs.append(
+                        ((ratio - 1.0).abs() > args.clip_coef).float().mean().item()
+                    )
 
             mb_adv = b_advantages[mb_idx]
             if args.norm_adv:
@@ -874,7 +878,13 @@ def apply_algo_defaults(a):
     if a.update_epochs is None:
         a.update_epochs = 10 if a.algo == "ppo" else 1
     if a.algo == "a2c":
-        a.clip_vloss = False  # A2C has no clipping anywhere
+        # A2C has no clipping anywhere and takes one full-batch step, so the
+        # clipping and minibatch settings do not apply. They are set to None
+        # rather than left at PPO's values, so each run's config.json records
+        # honestly what the algorithm actually used.
+        a.clip_vloss = False
+        a.clip_coef = None
+        a.minibatch_size = None
     return a
 
 
