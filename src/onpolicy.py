@@ -576,8 +576,19 @@ def update_policy(agent, optimizer, batch, advantages, returns, args, device):
 # ============================================================================
 # TRAINING LOOP
 # ============================================================================
+def run_name(algo, env, seed, tag=""):
+    """Member B's working folder name, e.g. ppo_walker2d_seed1.
+
+    Member A's module and the integration contract use `_s{seed}` instead;
+    `src/contract.py` publishes a renamed copy of every finished run into
+    `results/` so both conventions are satisfied without either member editing
+    the other's code.
+    """
+    return f"{algo}_{env}{'_' + tag if tag else ''}_seed{seed}"
+
+
 def train(a):
-    name = a.name or f"{a.algo}_{a.env}{'_' + a.tag if a.tag else ''}_s{a.seed}"
+    name = a.name or run_name(a.algo, a.env, a.seed, a.tag)
     run_dir = os.path.join(a.out_root, name)
     if os.path.exists(os.path.join(run_dir, "DONE.json")):
         print(f"[{name}] already DONE, skipping", flush=True)
@@ -642,6 +653,7 @@ def train(a):
 
     global_step = 0          # real environment transitions (placeholders excluded)
     next_eval = a.eval_every
+    last_grid = 0            # last grid point written to eval.csv (no duplicates)
     best, evals = -np.inf, []
     t0 = time.time()
     iteration = 0
@@ -708,6 +720,11 @@ def train(a):
             grid_step = min(int(round(next_eval / a.eval_every)) * a.eval_every, a.steps)
             if global_step >= a.steps:
                 grid_step = a.steps
+            if grid_step <= last_grid:
+                # The budget's last grid point was already evaluated on an
+                # earlier boundary; do not write it twice.
+                break
+            last_grid = grid_step
             obs_rms = dump_obs_rms(obs_normalizer)
             mean, std, length = evaluate(
                 agent, env_id, a.eval_episodes, a.seed, obs_rms, device
