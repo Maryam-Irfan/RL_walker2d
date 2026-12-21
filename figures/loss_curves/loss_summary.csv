@@ -1,0 +1,18 @@
+algo,env,metric,first 10%,last 10%
+A2C,Hopper,value_loss,0.0941,0.0163
+A2C,Hopper,approx_kl,0.0,0.0
+A2C,Hopper,explained_variance,0.5117,-0.5001
+A2C,Walker2d,value_loss,0.047,0.0019
+A2C,Walker2d,approx_kl,0.0,0.0
+A2C,Walker2d,explained_variance,0.7991,0.8367
+PPO,Hopper,value_loss,0.261,0.0017
+PPO,Hopper,approx_kl,0.0087,0.0012
+PPO,Hopper,explained_variance,0.235,0.9923
+PPO,Walker2d,value_loss,0.2067,0.0074
+PPO,Walker2d,approx_kl,0.0112,0.0016
+PPO,Walker2d,explained_variance,0.5752,0.9714
+SAC,Hopper,critic_loss,40.4295,12.0303
+SAC,Hopper,alpha,0.2578,0.0554
+SAC,Walker2d,critic_loss,31.7004,31.6599
+SAC,Walker2d,alpha,0.1634,0.0557
+TD3,Hopper,critic_loss,10.6655,24.1416
